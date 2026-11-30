@@ -203,3 +203,21 @@ test('Sam cannot see Alex\'s chats; Alex sees hers', async () => {
   k.ws.close();
   s.ws.close();
 });
+
+test('follow-up messages reuse the chat\'s Claude process', async () => {
+  const { stats } = await import(process.env.ASK_CLAUDE_SDK);
+  const s = client(alex);
+  await s.ready;
+  await s.wait((m) => m.type === 'hello');
+  const finished = () => s.events.filter((m) => m.type === 'running' && m.running === false).length;
+  s.send({ type: 'send', text: 'hi' });
+  await s.wait((m) => m.type === 'running' && m.running === false);
+  const started = stats.starts;
+  s.send({ type: 'send', text: 'and again' });
+  await s.wait(() => finished() === 2);
+  assert.equal(stats.starts, started, 'no new process for the second message');
+  const replies = s.events.filter((m) => m.type === 'item' && m.item.role === 'assistant');
+  assert.equal(replies.length, 2);
+  assert.ok(!s.events.some((m) => m.type === 'status' && m.text === 'Starting…' && s.events.indexOf(m) > s.events.findIndex((e) => e.type === 'running' && e.running === false)));
+  s.ws.close();
+});

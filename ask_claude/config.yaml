@@ -1,5 +1,5 @@
 name: Ask Claude
-version: "0.4.3"
+version: "0.4.4"
 slug: ask_claude
 description: Chat with Claude to find and fix problems in Home Assistant, with approvals for every change.
 url: https://github.com/scottgrobinson/ha-claude

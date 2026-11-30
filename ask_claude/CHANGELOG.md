@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+- Replies to follow-up messages start straight away: each chat keeps its Claude process running between messages instead of starting a new one every time (closed after 10 idle minutes; at most 3 at once).
+- Claude asks its questions in the chat as plain text, so you can answer them. Before, it tried a question box the chat can't show, and carried on without an answer.
+
 ## 0.4.3
 - New app icon and logo.
 - Ready for other homes: no household-specific defaults (notification service, protected entities) and a blank starter house-rules file. Existing installs keep their settings and their /config/CLAUDE.md.

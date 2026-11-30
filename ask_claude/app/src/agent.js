@@ -271,11 +271,25 @@ export async function runTurn(chatId, user, text, opts = {}) {
     everyoneCanApproveChanges: config.everyoneCanApproveChanges,
   });
 
-  emit(chatId, { type: 'status', text: 'Starting…' });
+  turn.done = new Promise((resolve, reject) => {
+    turn.finish = (err) => {
+      turn.finish = null;
+      if (err) reject(err);
+      else resolve();
+    };
+  });
   try {
-    const q = await startQuery(turn, text, systemAppend, opts);
-    turn.abort.signal.addEventListener('abort', () => q.interrupt?.().catch?.(() => {}));
-    for await (const msg of q) handleMessage(turn, msg);
+    const s = await liveSession(turn, text, systemAppend, opts);
+    turn.abort.signal.addEventListener('abort', () => {
+      s.q.interrupt?.().catch?.(() => {});
+      // If Claude doesn't wind the turn up after an interrupt, drop the process; the next message resumes.
+      setTimeout(() => {
+        if (!turn.finish) return;
+        closeLive(s);
+        turn.finish?.(new Error('stopped'));
+      }, 5000);
+    });
+    await turn.done;
   } catch (err) {
     const aborted = turn.abort.signal.aborted;
     if (turn.authFailed) return;
@@ -307,6 +321,8 @@ function hostOptions(binding) {
   return {
     includePartialMessages: true,
     settingSources: ['project'],
+    // The chat can't show these; Claude asks in its reply instead (see prompt.js).
+    disallowedTools: ['AskUserQuestion'],
     systemPrompt: { type: 'preset', preset: 'claude_code' },
     mcpServers: {
       ha: {
@@ -357,7 +373,106 @@ export function ensureSpare() {
     });
 }
 
-async function startQuery(turn, text, systemAppend, opts) {
+// ---- one Claude process per chat ----------------------------------------------
+// Starting Claude Code (and ha-mcp) takes seconds, so a chat keeps its process between
+// messages and feeds each new message into it. Idle processes are closed to save memory.
+
+const LIVE_IDLE_MS = 10 * 60 * 1000;
+const LIVE_MAX = 3;
+/** chatId -> { chatId, q, input, binding, abort, systemAppend, idleTimer, lastUsed, closed } */
+const live = new Map();
+
+/** An async-iterable queue of user messages: the prompt stream for a long-lived query. */
+function messageQueue() {
+  const items = [];
+  let wake = null;
+  let closed = false;
+  return {
+    push(text) {
+      items.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null, session_id: '' });
+      wake?.();
+    },
+    close() {
+      closed = true;
+      wake?.();
+    },
+    async *[Symbol.asyncIterator]() {
+      for (;;) {
+        while (items.length) yield items.shift();
+        if (closed) return;
+        await new Promise((r) => (wake = r));
+        wake = null;
+      }
+    },
+  };
+}
+
+function closeLive(s) {
+  if (s.closed) return;
+  s.closed = true;
+  clearTimeout(s.idleTimer);
+  if (live.get(s.chatId) === s) live.delete(s.chatId);
+  s.input.close();
+  s.abort.abort();
+  try {
+    s.q.close?.();
+  } catch {
+    /* already gone */
+  }
+}
+
+/** Close the least recently used idle processes so at most LIVE_MAX - 1 remain. */
+function makeRoomForLive() {
+  const idle = [...live.values()].filter((s) => !s.binding.turn).sort((a, b) => a.lastUsed - b.lastUsed);
+  while (live.size >= LIVE_MAX && idle.length) closeLive(idle.shift());
+}
+
+/** Routes a process's messages to whichever turn is using it; a result ends that turn. */
+async function pump(s) {
+  try {
+    for await (const msg of s.q) {
+      const turn = s.binding.turn;
+      if (!turn) continue;
+      handleMessage(turn, msg);
+      if (msg.type === 'result') {
+        s.binding.turn = null;
+        s.lastUsed = Date.now();
+        clearTimeout(s.idleTimer);
+        s.idleTimer = setTimeout(() => closeLive(s), LIVE_IDLE_MS);
+        turn.finish?.();
+      }
+    }
+    s.binding.turn?.finish?.(new Error('Claude stopped unexpectedly.'));
+  } catch (err) {
+    s.binding.turn?.finish?.(err);
+  } finally {
+    closeLive(s);
+  }
+}
+
+/** Sends the turn's message to the chat's running Claude process, starting one if needed. */
+async function liveSession(turn, text, systemAppend, opts) {
+  const chatId = turn.chat.id;
+  const existing = live.get(chatId);
+  // Reuse only if the instructions are the same (same person, same mode).
+  if (existing && !existing.closed && !existing.binding.turn && existing.systemAppend === systemAppend) {
+    clearTimeout(existing.idleTimer);
+    existing.binding.turn = turn;
+    existing.input.push(text);
+    return existing;
+  }
+  if (existing) closeLive(existing);
+  makeRoomForLive();
+
+  emit(chatId, { type: 'status', text: 'Starting…' });
+  const s = await startProcess(turn, text, systemAppend, opts);
+  Object.assign(s, { chatId, systemAppend, idleTimer: null, lastUsed: Date.now(), closed: false });
+  live.set(chatId, s);
+  pump(s);
+  return s;
+}
+
+async function startProcess(turn, text, systemAppend, opts) {
   const sessionOptions = {
     cwd: config.configDir,
     additionalDirectories: ['/share'],
@@ -370,7 +485,9 @@ async function startQuery(turn, text, systemAppend, opts) {
     const entry = spare;
     spare = null;
     entry.binding.turn = turn;
-    const q = entry.process.claim({ prompt: text, options: { ...sessionOptions, appendSystemPrompt: systemAppend } });
+    const input = messageQueue();
+    input.push(text);
+    const q = entry.process.claim({ prompt: input, options: { ...sessionOptions, appendSystemPrompt: systemAppend } });
     const claimed = await entry.process.claimed.then(
       () => true,
       (err) => {
@@ -380,21 +497,25 @@ async function startQuery(turn, text, systemAppend, opts) {
       },
     );
     setTimeout(ensureSpare, 2000);
-    if (claimed) return q;
+    if (claimed) return { q, input, binding: entry.binding, abort: new AbortController() };
     entry.process.close?.();
   }
 
   const binding = { turn };
-  return query({
-    prompt: text,
+  const input = messageQueue();
+  input.push(text);
+  const abort = new AbortController();
+  const q = query({
+    prompt: input,
     options: {
       ...hostOptions(binding),
       ...sessionOptions,
       resume: turn.chat.sessionId || undefined,
-      abortController: turn.abort,
+      abortController: abort,
       systemPrompt: { type: 'preset', preset: 'claude_code', append: systemAppend },
     },
   });
+  return { q, input, binding, abort };
 }
 
 async function preToolUse(input) {
@@ -544,7 +665,8 @@ function handleMessage(turn, msg) {
   }
   if (msg.type === 'result') {
     if (msg.subtype !== 'success' && !turn.authFailed) {
-      const item = addItem(chat, { role: 'note', text: `Claude stopped early (${msg.subtype}).`, error: true });
+      const stopped = turn.abort.signal.aborted;
+      const item = addItem(chat, stopped ? { role: 'note', text: 'Stopped.' } : { role: 'note', text: `Claude stopped early (${msg.subtype}).`, error: true });
       emit(chat.id, { type: 'item', item });
     }
     chat.costUsd = (chat.costUsd || 0) + (msg.total_cost_usd || 0);

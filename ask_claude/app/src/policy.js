@@ -10,7 +10,7 @@
 
 const READ_BUILTIN = new Set([
   'Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite', 'WebSearch', 'WebFetch',
-  'Task', 'Agent', 'AskUserQuestion', 'ExitPlanMode', 'ListMcpResourcesTool', 'ReadMcpResourceTool',
+  'Task', 'Agent', 'ExitPlanMode', 'ListMcpResourcesTool', 'ReadMcpResourceTool',
   'ToolSearch', 'Skill', 'BashOutput', 'TaskOutput',
 ]);
 const EDIT_BUILTIN = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -263,6 +263,11 @@ export function classify(toolName, input, cfg) {
   }
 
   let result;
+  if (toolName === 'AskUserQuestion') {
+    // The chat has no way to show these; Claude asks in its reply instead and the person answers by typing.
+    return { tier: 'deny', reason: 'Questions can\'t be shown here. Ask in your reply as plain text instead, then stop and wait for the answer.' };
+  }
+
   if (READ_BUILTIN.has(toolName)) {
     result = { tier: 'read', summary: toolName };
   } else if (EDIT_BUILTIN.has(toolName)) {

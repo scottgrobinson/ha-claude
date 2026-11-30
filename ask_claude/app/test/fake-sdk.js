@@ -35,9 +35,19 @@ async function* useTool(options, toolName, input, run) {
 
 const say = (text) => ({ type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text }] } });
 
+// How many Claude processes the add-on has started (tests check that a chat reuses its process).
+export const stats = { starts: 0 };
+
+// Like the real SDK: prompt is a string or a stream of user messages; one result per message.
 export async function* query({ prompt, options }) {
+  stats.starts++;
   if (DELAY) await sleep(DELAY);
   yield { type: 'system', subtype: 'init', session_id: sessionId, mcp_servers: [{ name: 'ha', status: 'connected' }] };
+  const messages = typeof prompt === 'string' ? [prompt] : prompt;
+  for await (const m of messages) yield* respond(typeof m === 'string' ? m : m.message.content, options);
+}
+
+async function* respond(prompt, options) {
   yield { type: 'stream_event', parent_tool_use_id: null, event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Looking' } } };
 
   if (/zigbee/i.test(prompt)) {

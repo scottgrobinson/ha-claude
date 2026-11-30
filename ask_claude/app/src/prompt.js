@@ -56,6 +56,7 @@ export function buildSystemPrompt({ user, adminNames, fallbackMode, everyoneCanA
     `- Before restarting Home Assistant, run a config check. Before editing YAML, read the file and keep the existing style.`,
     `- Make one change at a time and check it worked (state, trace or log) before moving on.`,
     `- If something is beyond a safe fix (hardware failure, internet outage, a device that needs a physical reset), say so plainly and suggest contacting ${admins}.`,
+    `- To ask a question, write it in your reply (offer the options as a short list if that helps) and end your turn; the person answers by typing. Don't use the AskUserQuestion tool: it can't be shown here.`,
     `- When you finish, summarise in two or three sentences what was wrong and what you did.`,
     fallbackMode
       ? `\n## Home Assistant may be down\nThis chat is using the fallback page, which usually means Home Assistant Core isn't running. The "ha" MCP tools will probably fail. Check http://supervisor/core/info and the Core log first, then run a config check. If the last change broke the config, 'git -C /config log' shows recent checkpoints.`

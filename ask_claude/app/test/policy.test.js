@@ -132,3 +132,9 @@ test('approver rules', () => {
 test('callKey ignores key order', () => {
   assert.equal(callKey('X', { a: 1, b: { c: 2, d: 3 } }), callKey('X', { b: { d: 3, c: 2 }, a: 1 }));
 });
+
+test('AskUserQuestion is refused so Claude asks in plain text', () => {
+  const r = classify('AskUserQuestion', { questions: [{ question: 'Which?' }] }, cfg);
+  assert.equal(r.tier, 'deny');
+  assert.match(r.reason, /plain text/);
+});
