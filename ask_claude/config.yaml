@@ -1,0 +1,83 @@
+name: Ask Claude
+version: "0.4.3"
+slug: ask_claude
+description: Chat with Claude to find and fix problems in Home Assistant, with approvals for every change.
+url: https://github.com/scottgrobinson/ha-claude
+# Prebuilt by GitHub Actions (.github/workflows/build.yaml). Remove this line to build on the device instead.
+image: ghcr.io/scottgrobinson/ha-claude-{arch}
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+
+# Sidebar panel through HA ingress (HA handles login and passes the user to us).
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:robot-happy-outline
+panel_title: Ask Claude
+panel_admin: false
+
+# Optional direct port for when HA Core itself is down (ingress dies with Core).
+# Disabled unless fallback_password is set. LAN only - do not port-forward.
+ports:
+  8098/tcp: null
+ports_description:
+  8098/tcp: "Fallback page for when Home Assistant won't start (needs fallback_password)"
+
+# What Claude can reach.
+homeassistant_api: true
+hassio_api: true
+hassio_role: manager
+map:
+  - type: homeassistant_config
+    read_only: false
+    path: /config
+  - type: backup
+    read_only: true
+  - type: share
+    read_only: false
+
+options:
+  auth_mode: subscription
+  claude_oauth_token: ""
+  anthropic_api_key: ""
+  model: ""
+  admins: []
+  notify_service: ""
+  notify_admin_data: ""
+  protected_entities: []
+  protected_keywords:
+    - smoke
+    - leak
+    - doorbell
+    - critical
+  everyone_can_approve_changes: true
+  backup_before_changes: true
+  backups_to_keep: 10
+  prestart_claude: false
+  git_checkpoints: true
+  fallback_password: ""
+  log_level: info
+
+schema:
+  auth_mode: list(subscription|api_key)
+  claude_oauth_token: password?
+  anthropic_api_key: password?
+  model: str?
+  admins:
+    - str
+  notify_service: str?
+  notify_admin_data: str?
+  protected_entities:
+    - str
+  protected_keywords:
+    - str
+  everyone_can_approve_changes: bool
+  backup_before_changes: bool
+  backups_to_keep: int(1,50)
+  prestart_claude: bool
+  git_checkpoints: bool
+  fallback_password: password?
+  log_level: list(debug|info|warning|error)

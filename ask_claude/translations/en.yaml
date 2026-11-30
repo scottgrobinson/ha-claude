@@ -1,0 +1,50 @@
+configuration:
+  auth_mode:
+    name: Sign-in method
+    description: "subscription = a Claude Pro/Max token from `claude setup-token`; api_key = an Anthropic API key (pay as you go)."
+  claude_oauth_token:
+    name: Claude token
+    description: Paste the long-lived token printed by `claude setup-token`.
+  anthropic_api_key:
+    name: Anthropic API key
+    description: Only used when the sign-in method is api_key.
+  model:
+    name: Model
+    description: Leave empty for Claude Code's default model.
+  admins:
+    name: Admins
+    description: Home Assistant usernames (not display names) who can approve configuration changes and see every chat.
+  notify_service:
+    name: Notification service
+    description: Script or notify service used to tell admins about approvals and changes, e.g. notify.mobile_app_your_phone or a script of your own.
+  notify_admin_data:
+    name: Extra notification data
+    description: 'JSON merged into script calls so the message reaches the admin only, e.g. {"who": "admin"}.'
+  protected_entities:
+    name: Protected entities
+    description: Entity IDs Claude may only change with admin approval, whoever is asking.
+  protected_keywords:
+    name: Protected keywords
+    description: Any change whose details mention one of these words needs admin approval.
+  everyone_can_approve_changes:
+    name: Everyone can approve changes
+    description: Let non-admins approve configuration changes themselves (admins are notified afterwards). Protected items still go to an admin.
+  backup_before_changes:
+    name: Backup before changes
+    description: Take a quick partial backup (config, no history database) before the first configuration change in each reply.
+  backups_to_keep:
+    name: Backups to keep
+    description: How many "Ask Claude" backups to keep. Older ones are deleted; other backups are never touched.
+  prestart_claude:
+    name: Pre-start Claude
+    description: Keep one Claude process (with the Home Assistant tools connected) ready so a new chat starts faster. Off by default. Uses roughly 250–350 MB of RAM while idle.
+  git_checkpoints:
+    name: Git checkpoints
+    description: Commit /config before and after every change so it can be undone. Creates a git repo in /config if there isn't one.
+  fallback_password:
+    name: Fallback password
+    description: Enables a page on port 8098 for when Home Assistant itself won't start. Anyone with this password can approve changes. Leave empty to disable.
+  log_level:
+    name: Log level
+network:
+  8098/tcp: Fallback page (only used if a fallback password is set)

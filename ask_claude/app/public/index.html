@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Ask Claude</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="shell">
+    <aside id="sidebar" aria-label="Chats">
+      <div class="side-head">
+        <strong>Chats</strong>
+        <button id="btn-close" class="icon-btn only-narrow" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <button id="btn-new-side" class="new-chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New chat
+      </button>
+      <ul id="chat-list"></ul>
+    </aside>
+    <div id="scrim"></div>
+
+    <div id="app">
+      <header class="bar">
+        <div class="col bar-inner">
+          <button id="btn-chats" class="icon-btn only-narrow" aria-label="Chats" title="Chats">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div class="title">
+            <strong id="chat-title">Ask Claude</strong>
+            <span id="status" class="muted"></span>
+          </div>
+          <button id="btn-new" class="icon-btn only-narrow" aria-label="New chat" title="New chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="escalations" hidden></section>
+
+      <main id="messages" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <h1>What's not working?</h1>
+          <p>Describe the problem in your own words. Claude will look into it and ask before changing anything.</p>
+          <div class="chips">
+            <button class="chip">The doorbell didn't notify me</button>
+            <button class="chip">Some lights aren't responding</button>
+            <button class="chip">Something says "unavailable"</button>
+            <button class="chip">An automation didn't run</button>
+          </div>
+        </div>
+      </main>
+
+      <div class="composer-wrap">
+        <p id="status-inline" class="col muted" hidden></p>
+        <form id="composer" class="col" autocomplete="off">
+          <button id="btn-chats-inline" type="button" class="icon-btn inline-chats" aria-label="Chats" title="Chats">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="Describe the problem…" aria-label="Message"></textarea>
+          <button id="btn-send" type="submit" class="send" aria-label="Send">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7-8-1z"/></svg>
+          </button>
+          <button id="btn-stop" type="button" class="stop" aria-label="Stop" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+        </form>
+        <p class="hint col only-wide">Enter to send · Shift+Enter for a new line</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
