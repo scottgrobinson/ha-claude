@@ -1,6 +1,6 @@
 # Pinned here rather than via BUILD_FROM: newer Supervisors pass their own Alpine base image,
 # but this add-on needs Debian (glibc) for the Claude Code binary and uv-managed Python.
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
