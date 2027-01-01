@@ -152,18 +152,30 @@ export async function createSafetyBackup(reason) {
   return { slug: body?.data?.slug || null, name };
 }
 
-/** Keep only the newest N backups that Ask Claude made. */
-export async function pruneSafetyBackups(keep) {
+/**
+ * Remove Ask Claude's own backups beyond the newest `keep` or older than `maxAgeDays` (0 = no age limit).
+ * The newest one always stays. Resolves with the names removed.
+ */
+export async function pruneSafetyBackups(keep = config.backupsToKeep, maxAgeDays = config.backupMaxAgeDays) {
+  const removed = [];
   try {
     const data = await supervisorGet('/backups');
-    const ours = (data.backups || [])
+    const cutoff = maxAgeDays > 0 ? Date.now() - maxAgeDays * 86400000 : -Infinity;
+    const old = (data.backups || [])
       .filter((b) => String(b.name || '').startsWith(BACKUP_PREFIX))
-      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    for (const b of ours.slice(keep)) {
-      await fetch(`${config.supervisorUrl}/backups/${b.slug}`, { method: 'DELETE', headers: headers() });
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      .filter((b, i) => i >= keep || (i > 0 && Date.parse(b.date) < cutoff));
+    for (const b of old) {
+      const res = await fetch(`${config.supervisorUrl}/backups/${b.slug}`, { method: 'DELETE', headers: headers() });
+      if (!res.ok) {
+        log.warn(`could not remove old backup ${b.name}: ${res.status}`);
+        continue;
+      }
+      removed.push(b.name);
       log.info('removed old Ask Claude backup', b.name);
     }
   } catch (err) {
     log.warn('could not prune backups:', err.message);
   }
+  return removed;
 }

@@ -22,7 +22,7 @@ A chat panel in the Home Assistant sidebar where anyone in the house can ask Cla
 | Anything touching a protected entity or keyword | **An admin**, unless an admin is the one chatting |
 | Secrets, tokens, login data | Never |
 
-Before the first configuration change in each reply, Claude takes a partial backup of Home Assistant (config and `.storage`, without the history database so it's quick). If the backup fails, the change isn't made. Only the newest *Backups to keep* backups named "Ask Claude …" are kept; your own backups are never touched.
+Before the first configuration change in each reply, Claude takes a partial backup of Home Assistant (config and `.storage`, without the history database so it's quick). If the backup fails, the change isn't made. Only the newest *Backups to keep* backups named "Ask Claude …" are kept, and those older than *Delete backups after (days)* (14 by default) are deleted, except the newest one. Your own backups are never touched.
 
 After every reply that changed something, the chat shows a "Changes made" summary. If a non-admin made the changes, admins get a notification listing them and the backup name, so they can check.
 

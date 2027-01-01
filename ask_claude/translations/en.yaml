@@ -35,6 +35,9 @@ configuration:
   backups_to_keep:
     name: Backups to keep
     description: How many "Ask Claude" backups to keep. Older ones are deleted; other backups are never touched.
+  backup_max_age_days:
+    name: Delete backups after (days)
+    description: Delete "Ask Claude" backups older than this, checked daily. The newest one is always kept. 0 turns this off.
   prestart_claude:
     name: Pre-start Claude
     description: Keep one Claude process (with the Home Assistant tools connected) ready so a new chat starts faster. Off by default. Uses roughly 250–350 MB of RAM while idle.

@@ -17,14 +17,14 @@ const EDIT_BUILTIN = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 // Paths nobody (not even Claude acting for an admin) may read or write.
 const SECRET_PATTERNS = [
-  /(^|\/)secrets\.yaml\b/i,
-  /(^|\/)\.storage\/(auth|auth_provider\.[^/]*|onboarding|core\.uuid|cloud|http\.auth|application_credentials)\b/i,
-  /(^|\/)\.cloud\//i,
+  /(^|[^\w.-])secrets\.yaml\b/i,
+  /(^|[^\w.-])\.storage\/(auth|auth_provider\.[^/]*|onboarding|core\.uuid|cloud|http\.auth|application_credentials)\b/i,
+  /(^|[^\w.-])\.cloud\//i,
   /\/data\/options\.json\b/i,
   /\/data\/home\/\.claude\/\.credentials/i,
   /\/data\/fallback-sessions/i,
   /\/proc\/[^\s/]+\/environ/i,
-  /(^|\/)\.ssh\//i,
+  /(^|[^\w.-])\.ssh\//i,
 ];
 
 // Read-only shell commands. A command is "read" only if every pipeline stage is one of these
@@ -34,6 +34,9 @@ const READ_COMMANDS = new Set([
   'stat', 'file', 'du', 'df', 'date', 'pwd', 'echo', 'which', 'diff', 'tree', 'less', 'awk',
   'uptime', 'free', 'ps', 'whoami', 'hostname', 'yq', 'basename', 'dirname', 'realpath',
 ]);
+// Folders a read-only command may cd into. Not /data or hidden folders: the secret patterns match on
+// paths, so a bare file name read from inside one of those would slip past them.
+const SAFE_CD = /^cd\s+\/(config|share|backup)(\/\w[\w.-]*)*\/?$/;
 const READ_GIT = new Set(['status', 'log', 'diff', 'show', 'blame', 'branch', 'rev-parse', 'ls-files']);
 
 // MCP (ha-mcp) tools. Matching is on the bare tool name, e.g. "ha_get_state".
@@ -183,6 +186,8 @@ function classifyStatement(stmt) {
     .replace(/\s&>\s*\/dev\/null\b/g, ' ');
   if (/`|\$\(|<\(|\btee\b|\bxargs\b|-exec\b|-delete\b/.test(cleaned)) return { tier: 'change' };
   if (/(^|[^<>"'])>{1,2}/.test(cleaned.replace(/"[^"]*"|'[^']*'/g, ''))) return { tier: 'change' };
+
+  if (SAFE_CD.test(cleaned.trim())) return { tier: 'read' };
 
   const [first, ...rest] = splitPipeline(cleaned);
   const pipesOk = rest.every((stage) => isReadStage(stage));

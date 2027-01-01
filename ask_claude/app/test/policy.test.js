@@ -138,3 +138,19 @@ test('AskUserQuestion is refused so Claude asks in plain text', () => {
   assert.equal(r.tier, 'deny');
   assert.match(r.reason, /plain text/);
 });
+
+test('looking around after cd is still read-only', () => {
+  assert.equal(classifyBash({ command: 'cd /config; grep -niE "blind|cover\\." automations.yaml | head -50' }).tier, 'read');
+  assert.equal(classifyBash({ command: 'cd /config/zigbee2mqtt/log && ls' }).tier, 'read');
+  assert.equal(classifyBash({ command: 'cd /config && rm automations.yaml' }).tier, 'change');
+  for (const dir of ['/data', '/data/home', '/config/.storage', '/config/../data', '..', '~', '$HOME', '/', '/configs', '-']) {
+    assert.equal(classifyBash({ command: `cd ${dir}; cat x` }).tier, 'change', dir);
+  }
+});
+
+test('secrets are denied without a leading path too', () => {
+  for (const command of ['cat secrets.yaml', 'cd /config; cat secrets.yaml', 'cat "secrets.yaml"', 'cat .storage/auth', 'ls .ssh/', 'cat .cloud/x']) {
+    assert.equal(tier('Bash', { command }), 'deny', command);
+  }
+  assert.notEqual(tier('Bash', { command: 'cat /config/my_secrets.yaml' }), 'deny');
+});

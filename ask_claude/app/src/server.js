@@ -10,7 +10,7 @@ import {
   runTurn, stopTurn, isRunning, subscribe, subscribeGlobal, pendingForChat, listEscalations,
   answerApproval, answerEscalation, ensureSpare,
 } from './agent.js';
-import { subscribeEvents } from './ha.js';
+import { subscribeEvents, pruneSafetyBackups } from './ha.js';
 
 // ---- static files --------------------------------------------------------------
 
@@ -294,6 +294,8 @@ export function start() {
   }
 
   if (config.supervisorToken) {
+    pruneSafetyBackups();
+    setInterval(() => pruneSafetyBackups(), 24 * 60 * 60 * 1000).unref();
     subscribeEvents('mobile_app_notification_action', (data) => {
       const m = /^ASKCLAUDE_(APPROVE|DENY)_(e[a-f0-9]+)$/.exec(String(data?.action || ''));
       if (!m) return;

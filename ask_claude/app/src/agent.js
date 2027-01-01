@@ -577,7 +577,7 @@ async function canUseTool(turn, toolName, input, { signal } = {}) {
     emit(chat.id, { type: 'status', text: 'Taking a backup first…' });
     try {
       turn.backup = await createSafetyBackup(c.summary);
-      pruneSafetyBackups(config.backupsToKeep);
+      pruneSafetyBackups();
     } catch (err) {
       log.warn(err.message);
       return {

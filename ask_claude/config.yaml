@@ -1,5 +1,5 @@
 name: Ask Claude
-version: "0.4.4"
+version: "0.4.5"
 slug: ask_claude
 description: Chat with Claude to find and fix problems in Home Assistant, with approvals for every change.
 url: https://github.com/scottgrobinson/ha-claude
@@ -56,6 +56,7 @@ options:
   everyone_can_approve_changes: true
   backup_before_changes: true
   backups_to_keep: 10
+  backup_max_age_days: 14
   prestart_claude: false
   git_checkpoints: true
   fallback_password: ""
@@ -77,6 +78,7 @@ schema:
   everyone_can_approve_changes: bool
   backup_before_changes: bool
   backups_to_keep: int(1,50)
+  backup_max_age_days: int(0,365)?
   prestart_claude: bool
   git_checkpoints: bool
   fallback_password: password?

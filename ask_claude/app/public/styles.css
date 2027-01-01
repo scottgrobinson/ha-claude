@@ -15,6 +15,8 @@
   --radius: 14px;
   --col: 780px;
   --side: 280px;
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -41,6 +43,10 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root { --user: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 
+/* HA already keeps the panel clear of the notch and home indicator, and iOS reports the same
+   insets inside the iframe, so adding them again would leave a gap under the message box. */
+body.embedded { --inset-top: 0px; --inset-bottom: 0px; }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -62,7 +68,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #sidebar {
   width: var(--side); flex: none; display: flex; flex-direction: column;
   background: var(--surface); border-right: 1px solid var(--border);
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--inset-top);
 }
 .side-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 8px 0 16px; }
 .new-chat {
@@ -85,7 +91,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 /* ---- header --------------------------------------------------------------- */
 .bar {
   background: var(--surface); border-bottom: 1px solid var(--border);
-  padding: 0 12px; padding-top: env(safe-area-inset-top);
+  padding: 0 12px; padding-top: var(--inset-top);
 }
 .bar-inner { display: flex; align-items: center; gap: 8px; min-height: 56px; }
 .title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -161,7 +167,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #escalations { padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 
 /* ---- composer ------------------------------------------------------------- */
-.composer-wrap { padding: 10px 12px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.composer-wrap { padding: 10px 12px; padding-bottom: calc(10px + var(--inset-bottom)); }
 #composer {
   display: flex; gap: 8px; align-items: flex-end; padding: 6px; border-radius: 26px;
   background: var(--surface); border: 1px solid var(--border);
@@ -190,8 +196,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   }
   body.drawer-open #sidebar { transform: none; }
   body.drawer-open #scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 10; }
-  .bar { padding: 0 6px; padding-top: env(safe-area-inset-top); }
-  .composer-wrap { padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .bar { padding: 0 6px; padding-top: var(--inset-top); }
+  .composer-wrap { padding: 8px; padding-bottom: calc(8px + var(--inset-bottom)); }
   #messages { padding-top: 14px; }
   .msg { max-width: 92%; }
 }

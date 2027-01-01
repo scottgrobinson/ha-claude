@@ -34,6 +34,12 @@ before(async () => {
         return res.end(JSON.stringify({ data: { slug: `b${backups.length - 1}` } }));
       }
       if (req.url === '/backups' && req.method === 'GET') return res.end(JSON.stringify({ data: { backups } }));
+      if (req.url.startsWith('/backups/') && req.method === 'DELETE') {
+        const slug = req.url.split('/')[2];
+        if (slug === 'stuck') { res.statusCode = 500; return res.end('{}'); }
+        backups.splice(backups.findIndex((b) => b.slug === slug), 1);
+        return res.end('{}');
+      }
       if (req.url.startsWith('/core/api/services/')) {
         notifications.push({ url: req.url, body: JSON.parse(body || '{}') });
         return res.end('[]');
@@ -220,4 +226,27 @@ test('follow-up messages reuse the chat\'s Claude process', async () => {
   assert.equal(replies.length, 2);
   assert.ok(!s.events.some((m) => m.type === 'status' && m.text === 'Starting…' && s.events.indexOf(m) > s.events.findIndex((e) => e.type === 'running' && e.running === false)));
   s.ws.close();
+});
+
+test('old Ask Claude backups are removed by age and count; the newest and other backups stay', async () => {
+  const { pruneSafetyBackups } = await import('../src/ha.js');
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  const set = (...list) => backups.splice(0, backups.length, ...list);
+  const ours = (slug, age) => ({ slug, name: `Ask Claude ${slug}`, date: day(age) });
+  const slugs = () => backups.map((b) => b.slug);
+
+  set(ours('a', 1), ours('b', 13), ours('stuck', 15), ours('c', 20), { slug: 'mine', name: 'core_2024.1', date: day(900) });
+  assert.deepEqual(await pruneSafetyBackups(10, 14), ['Ask Claude c'], 'failed deletes are not reported as removed');
+  assert.deepEqual(slugs(), ['a', 'b', 'stuck', 'mine']);
+
+  set(ours('a', 30), ours('b', 40));
+  await pruneSafetyBackups(10, 14);
+  assert.deepEqual(slugs(), ['a'], 'newest is kept however old');
+
+  set(ours('a', 1), ours('b', 2), ours('c', 300));
+  await pruneSafetyBackups(2, 0);
+  assert.deepEqual(slugs(), ['a', 'b'], 'count limit applies with the age limit off');
+  set(ours('a', 1), ours('b', 300));
+  await pruneSafetyBackups(10, 0);
+  assert.deepEqual(slugs(), ['a', 'b'], '0 turns the age limit off');
 });

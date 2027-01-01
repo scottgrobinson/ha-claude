@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+- On iPhones, the message box sits at the bottom of the screen again inside Home Assistant, without an empty strip below it.
+- Fewer leftover backups: "Ask Claude" backups are deleted after 14 days (option *Delete backups after (days)*), checked at startup and daily. The newest one is always kept, and other backups are never touched.
+- Looking at files after changing folder (`cd /config; grep …`) no longer asks for approval or takes a backup.
+- Secrets files are also blocked when a command names them without a folder.
+
 ## 0.4.4
 - Replies to follow-up messages start straight away: each chat keeps its Claude process running between messages instead of starting a new one every time (closed after 10 idle minutes; at most 3 at once).
 - Claude asks its questions in the chat as plain text, so you can answer them. Before, it tried a question box the chat can't show, and carried on without an answer.

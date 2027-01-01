@@ -14,6 +14,7 @@ const DEFAULTS = {
   everyone_can_approve_changes: true,
   backup_before_changes: true,
   backups_to_keep: 10,
+  backup_max_age_days: 14,
   prestart_claude: false,
   git_checkpoints: true,
   fallback_password: '',
@@ -65,6 +66,7 @@ export const config = {
   backupBeforeChanges: options.backup_before_changes !== false,
   prewarm: options.prestart_claude === true,
   backupsToKeep: Number(options.backups_to_keep) || 10,
+  backupMaxAgeDays: Number(options.backup_max_age_days ?? 14), // 0 = no age limit
   fallbackPassword: options.fallback_password || '',
   model: options.model || undefined,
   publicDir: path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public'),
